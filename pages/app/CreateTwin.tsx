@@ -4,7 +4,8 @@ import {
   Upload, ArrowRight, ArrowLeft, Wand2, Image as ImageIcon, 
   FileText, AlertCircle, Loader2, CheckCircle2, ShieldCheck, 
   Camera, Zap, Maximize2, Mic, RefreshCcw, Key, Scissors, Layout,
-  MonitorCheck, Briefcase, Sparkles, Radio
+  MonitorCheck, Briefcase, Sparkles, Radio, ChevronRight, User as UserIcon,
+  Monitor
 } from 'lucide-react';
 import { AppLayout } from '../../components/Layout';
 import { MOCK_USER, BACKGROUNDS, createJob, updateJobStatus, updateUserIdentity } from '../../services/mockDb';
@@ -31,23 +32,35 @@ const LOADING_MESSAGES = [
   'Developing High-Fidelity Identity Anchor...'
 ];
 
-const ENV_DETAILS = {
-  'bg_executive': {
+const ENV_OPTIONS = [
+  {
+    id: 'bg_executive',
+    name: 'THE EXECUTIVE',
     vibe: 'Modern glass office, city view, blue/cool tones.',
     bestFor: 'Business updates, LinkedIn, Professionalism.',
-    icon: Briefcase
+    icon: Briefcase,
+    imageUrl: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=800&q=80',
+    aiPrompt: 'Modern Executive Office: Place the subject in a high-end corporate environment. A blurred city skyline must be visible through floor-to-ceiling glass windows in the background. Use cool blue and white tones with sleek modern furniture to create a professional atmosphere. The depth of field should focus strictly on the subject.'
   },
-  'bg_creator': {
+  {
+    id: 'bg_creator',
+    name: 'THE CREATOR',
     vibe: 'Warm wood, soft plants, cozy "home studio" feel.',
     bestFor: 'YouTube, Social Media, Personal Branding.',
-    icon: Sparkles
+    icon: Sparkles,
+    imageUrl: 'https://images.unsplash.com/photo-1598425237654-4fc758e50a93?auto=format&fit=crop&q=80&w=800&q=80',
+    aiPrompt: 'Creator Home Studio: Place the subject in a warm, inviting personal workspace. Background should feature soft warm lighting, natural wood textures, and neatly arranged indoor plants. Create a "home studio" aesthetic with shallow depth of field, emphasizing a personal and authentic brand connection.'
   },
-  'bg_podcast': {
+  {
+    id: 'bg_podcast',
+    name: 'THE PODCAST',
     vibe: 'Darker room, moody lighting, visible microphone.',
     bestFor: 'Storytelling, Interviews, Deep-dives.',
-    icon: Radio
+    icon: Radio,
+    imageUrl: 'https://images.unsplash.com/photo-1590602847861-f357a9332bbc?auto=format&fit=crop&q=80&w=800&q=80',
+    aiPrompt: 'Moody Podcast Room: Place the subject in a professional acoustic environment. Background should be darker with moody, focused lighting (rim lights) and a visible high-end microphone in the foreground/mid-ground. The atmosphere should feel intimate and serious, perfect for deep storytelling and interviews.'
   }
-};
+];
 
 const CreateTwin: React.FC = () => {
   const navigate = useNavigate();
@@ -62,7 +75,7 @@ const CreateTwin: React.FC = () => {
   const [isolatedImage, setIsolatedImage] = useState<string | null>(null);
   const [twinImage, setTwinImage] = useState<string | null>(null);
   
-  const [selectedBg, setSelectedBg] = useState<string>('');
+  const [selectedBgId, setSelectedBgId] = useState<string>('');
   const [script, setScript] = useState('');
   const [enhancing, setEnhancing] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -187,18 +200,20 @@ const CreateTwin: React.FC = () => {
   };
 
   const handleGenerateVideo = async () => {
-    if (!image || !script || !selectedBg) return;
+    if (!image || !script || !selectedBgId) return;
     setProcessing(true);
     
+    const selectedEnv = ENV_OPTIONS.find(e => e.id === selectedBgId);
+
     const job = await createJob({
       name: `Production_${Date.now().toString().slice(-4)}`,
       sourceImageUrl: twinImage || image,
-      backgroundId: selectedBg,
+      backgroundId: selectedBgId,
       script: script
     });
 
     try {
-        const videoUrl = await generateVideo(script, twinImage || image);
+        const videoUrl = await generateVideo(script, twinImage || image, selectedEnv?.aiPrompt);
         updateJobStatus(job.id, TwinStatus.COMPLETED, videoUrl);
     } catch (e) {
         updateJobStatus(job.id, TwinStatus.FAILED);
@@ -220,6 +235,7 @@ const CreateTwin: React.FC = () => {
   return (
     <AppLayout user={MOCK_USER}>
       <div className="max-w-6xl mx-auto">
+        {/* Step Indicator */}
         <div className="mb-12 px-6">
           <div className="flex items-center justify-between relative max-w-4xl mx-auto">
             <div className="absolute left-0 right-0 top-1/2 h-[1px] bg-gray-200 -z-10"></div>
@@ -240,7 +256,7 @@ const CreateTwin: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white rounded-[2.5rem] shadow-2xl shadow-black/5 border border-gray-100 overflow-hidden min-h-[650px] flex flex-col relative">
+        <div className="bg-white rounded-[2.5rem] shadow-2xl shadow-black/5 border border-gray-100 overflow-hidden min-h-[750px] flex flex-col relative">
           
           {processing ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-16 animate-in fade-in zoom-in-95 duration-700">
@@ -251,8 +267,8 @@ const CreateTwin: React.FC = () => {
                   <Wand2 className="text-maroon-900 animate-pulse" size={40} />
                 </div>
               </div>
-              <h3 className="text-4xl font-black text-gray-900 tracking-tight mb-4 italic">Neural Synthesis Active</h3>
-              <p className="text-gray-500 max-w-md mx-auto text-lg leading-relaxed">Encoding cinematic talking-head matrices and hyper-realistic micro-textures.</p>
+              <h3 className="text-4xl font-black text-gray-900 tracking-tight mb-4 italic uppercase">Neural Synthesis Active</h3>
+              <p className="text-gray-500 max-w-md mx-auto text-lg leading-relaxed">Synthesizing cinematic frames for {ENV_OPTIONS.find(e => e.id === selectedBgId)?.name} environment.</p>
             </div>
           ) : (
              <>
@@ -371,36 +387,37 @@ const CreateTwin: React.FC = () => {
 
                     {identityState === 'REVIEW' && (
                       <div className="flex-1 flex flex-col animate-in slide-in-from-bottom-12 duration-700">
-                        <div className="flex items-end justify-between mb-10 border-b border-gray-100 pb-8">
+                        <div className="flex items-end justify-between mb-10 border-b border-gray-100 pb-8 px-10">
                           <div>
                             <span className="text-maroon-900 text-[10px] font-black tracking-[0.4em] uppercase mb-2 block">Generation Complete</span>
                             <h2 className="text-4xl font-black text-gray-900 tracking-tighter uppercase">Review Digital Asset</h2>
                           </div>
                         </div>
 
-                        <div className="flex-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div className="flex-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 px-10">
                           <div className="flex flex-col gap-4">
                             <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Original Reference</span>
-                            <div className="relative aspect-square rounded-[2rem] overflow-hidden border border-gray-100 bg-gray-50">
+                            <div className="relative aspect-square rounded-[2rem] overflow-hidden border border-gray-100 bg-gray-50 shadow-inner">
                                 {image && <img src={image} className="w-full h-full object-cover" alt="Original Reference" />}
                             </div>
                           </div>
                           <div className="flex flex-col gap-4">
                             <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Isolated Subject</span>
-                            <div className="relative aspect-square rounded-[2rem] overflow-hidden border border-gray-100 bg-gray-50">
+                            <div className="relative aspect-square rounded-[2rem] overflow-hidden border border-gray-100 bg-gray-50 shadow-inner">
                                 {isolatedImage && <img src={isolatedImage} className="w-full h-full object-cover" alt="Isolated Subject" />}
                                 <div className="absolute top-4 right-4 bg-white/80 backdrop-blur p-2 rounded-lg text-[8px] font-black text-maroon-900 uppercase">Isolated</div>
                             </div>
                           </div>
                           <div className="flex flex-col gap-4">
                             <span className="text-[10px] font-black uppercase tracking-widest text-maroon-900">Master Identity Anchor ({selectedSize})</span>
-                            <div className="relative aspect-square rounded-[2rem] overflow-hidden border-4 border-maroon-900 shadow-2xl bg-gray-50">
+                            <div className="relative aspect-square rounded-[2rem] overflow-hidden border-4 border-maroon-900 shadow-2xl bg-white">
                                 {twinImage && <img src={twinImage} className="w-full h-full object-cover" alt="Master Identity Anchor" />}
+                                <div className="absolute top-4 right-4 bg-maroon-900 text-white p-2 rounded-lg text-[8px] font-black uppercase shadow-lg">Cinematic Master</div>
                             </div>
                           </div>
                         </div>
 
-                        <div className="mt-12 flex flex-col items-center">
+                        <div className="mt-12 flex flex-col items-center pb-10">
                           <button 
                             onClick={handleLockIdentity}
                             className="group relative px-16 py-6 bg-maroon-900 text-white rounded-[2rem] font-black tracking-[0.3em] uppercase text-sm shadow-2xl hover:bg-maroon-950 transition-all flex items-center gap-5"
@@ -413,103 +430,143 @@ const CreateTwin: React.FC = () => {
                     )}
 
                     {identityState === 'LOCKED' && (
-                      <div className="flex-1 flex flex-col items-center justify-center p-20 animate-in zoom-in-110 duration-700">
-                         <div className="w-32 h-32 bg-green-500 text-white rounded-[2rem] flex items-center justify-center mb-10 shadow-2xl">
+                      <div className="flex-1 flex flex-col items-center justify-center p-20 animate-in zoom-in-110 duration-700 text-center">
+                         <div className="w-32 h-32 bg-green-500 text-white rounded-[2.5rem] flex items-center justify-center mb-10 shadow-2xl">
                             <MonitorCheck size={64} />
                          </div>
-                         <h3 className="text-4xl font-black text-gray-900 tracking-tighter uppercase italic">Identity Secured</h3>
-                         <p className="text-gray-400 mt-4 font-bold tracking-widest text-xs uppercase">Advancing to Environment Selection...</p>
+                         <h3 className="text-5xl font-black text-gray-900 tracking-tighter uppercase italic mb-4">Identity Secured</h3>
+                         <p className="text-gray-400 font-bold tracking-[0.2em] text-xs uppercase animate-pulse">Initializing Environment Matrix...</p>
                       </div>
                     )}
                   </div>
                 )}
 
                 {step === 2 && (
-                  <div className="flex-1 p-12 sm:p-16 animate-in slide-in-from-right-12 duration-700">
-                    <div className="mb-12 text-center">
-                      <h2 className="text-4xl font-black text-gray-900 tracking-tighter uppercase italic">Select Set Environment</h2>
-                      <p className="text-gray-500 mt-2 font-medium">Choose the aesthetic for your production video.</p>
+                  <div className="flex-1 p-10 sm:p-16 animate-in slide-in-from-right-12 duration-700 overflow-y-auto">
+                    <div className="mb-14 text-left">
+                      <h2 className="text-5xl font-black text-gray-900 tracking-tighter uppercase italic">Select Set Environment</h2>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                      {BACKGROUNDS.map((bg) => {
-                        const details = ENV_DETAILS[bg.id as keyof typeof ENV_DETAILS];
-                        const Icon = details.icon;
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-10 mb-16">
+                      {ENV_OPTIONS.map((env) => {
+                        const Icon = env.icon;
+                        const isSelected = selectedBgId === env.id;
                         return (
                           <div 
-                            key={bg.id}
-                            onClick={() => setSelectedBg(bg.id)}
-                            className={`group relative flex flex-col rounded-[2.5rem] overflow-hidden cursor-pointer border-[5px] transition-all duration-500 ${selectedBg === bg.id ? 'border-maroon-900 shadow-2xl scale-[1.03] z-10' : 'border-white hover:border-gray-200 shadow-lg shadow-black/5'}`}
+                            key={env.id}
+                            onClick={() => setSelectedBgId(env.id)}
+                            className={`group relative flex flex-col rounded-[2.5rem] overflow-hidden cursor-pointer border-[10px] transition-all duration-500 ${isSelected ? 'border-maroon-900 shadow-2xl scale-[1.05] z-10' : 'border-white hover:border-gray-50 shadow-xl shadow-black/5'}`}
                           >
-                            <div className="relative aspect-[9/16] overflow-hidden">
-                              <img src={bg.url} alt={bg.name} className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110" />
-                              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"></div>
-                              <div className="absolute bottom-6 left-6 right-6">
-                                <div className="flex items-center gap-3 text-white mb-2">
-                                  <div className="p-2 bg-maroon-900 rounded-xl shadow-lg">
-                                    <Icon size={20} />
+                            <div className="relative aspect-[4/5] overflow-hidden">
+                              <img src={env.imageUrl} alt={env.name} className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110" />
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent"></div>
+                              <div className="absolute bottom-8 left-8 right-8">
+                                <div className="flex items-center gap-4 text-white">
+                                  <div className={`p-3 rounded-2xl shadow-xl transition-all duration-500 ${isSelected ? 'bg-maroon-900 text-white scale-110' : 'bg-black/50 text-white'}`}>
+                                    <Icon size={24} />
                                   </div>
-                                  <h4 className="text-xl font-black uppercase tracking-widest">{bg.name}</h4>
+                                  <h4 className="text-2xl font-black uppercase tracking-tight">{env.name}</h4>
                                 </div>
                               </div>
                             </div>
-                            <div className="p-6 bg-white space-y-4">
+                            <div className="p-10 bg-white flex flex-col flex-1 space-y-8">
                               <div>
-                                <span className="text-[10px] font-black uppercase tracking-[0.3em] text-maroon-900/50 mb-1 block">The Vibe</span>
-                                <p className="text-xs font-bold text-gray-700 leading-relaxed">{details.vibe}</p>
+                                <span className="text-[10px] font-black uppercase tracking-[0.4em] text-red-300 mb-2 block">The Vibe</span>
+                                <p className="text-sm font-bold text-gray-600 leading-relaxed italic">"{env.vibe}"</p>
                               </div>
                               <div>
-                                <span className="text-[10px] font-black uppercase tracking-[0.3em] text-maroon-900/50 mb-1 block">Best For...</span>
-                                <p className="text-xs font-bold text-gray-700 leading-relaxed">{details.bestFor}</p>
+                                <span className="text-[10px] font-black uppercase tracking-[0.4em] text-red-300 mb-2 block">Best For...</span>
+                                <p className="text-sm font-bold text-gray-600 leading-relaxed">{env.bestFor}</p>
                               </div>
+                              
+                              {isSelected && (
+                                <div className="pt-6 border-t border-gray-100 flex items-center gap-3 text-maroon-900 animate-in fade-in slide-in-from-left-4">
+                                  <div className="bg-maroon-50 p-1.5 rounded-full border border-maroon-100 shadow-sm"><CheckCircle2 size={16} /></div>
+                                  <span className="text-[10px] font-black uppercase tracking-widest">Selected Environment</span>
+                                </div>
+                              )}
                             </div>
                           </div>
                         );
                       })}
                     </div>
+
+                    {/* Target Identity Preview Section - EXACTLY AS PER SCREENSHOT */}
+                    <div className="pt-16 border-t border-gray-100 flex flex-col items-center text-center">
+                        <div className="flex items-center gap-4 mb-8">
+                             <div className="w-14 h-14 bg-gray-50 rounded-2xl flex items-center justify-center text-gray-300 shadow-inner">
+                                <Monitor size={28} />
+                             </div>
+                             <div className="text-left">
+                                <h4 className="text-lg font-black uppercase tracking-[0.1em] text-gray-900">Target Identity</h4>
+                                <p className="text-xs font-bold text-gray-400">Identity Anchor Locked & Ready</p>
+                             </div>
+                        </div>
+                        <div className="relative group">
+                            <div className="absolute -inset-4 bg-maroon-900/5 rounded-[4rem] blur-2xl group-hover:bg-maroon-900/10 transition-all"></div>
+                            <div className="relative w-64 aspect-square rounded-[3rem] overflow-hidden border-2 border-dashed border-gray-100 bg-white p-2 shadow-2xl shadow-black/5">
+                                 {twinImage ? (
+                                    <img src={twinImage} className="w-full h-full object-contain rounded-[2.5rem]" alt="Target Anchor" />
+                                 ) : (
+                                    <div className="w-full h-full flex items-center justify-center bg-gray-50 rounded-[2.5rem]">
+                                        <UserIcon className="text-gray-200" size={64} />
+                                    </div>
+                                 )}
+                            </div>
+                        </div>
+                    </div>
                   </div>
                 )}
 
                 {step === 3 && (
-                    <div className="flex-1 max-w-4xl mx-auto w-full p-12 sm:p-20 animate-in slide-in-from-right-12 duration-700">
-                        <div className="mb-12 text-center">
-                            <h2 className="text-4xl font-black text-gray-900 tracking-tighter uppercase italic">Script Synthesis</h2>
-                            <p className="text-gray-500 mt-2 font-medium">Input the content for your cinematic talking-head video.</p>
+                    <div className="flex-1 max-w-4xl mx-auto w-full p-12 sm:p-20 animate-in slide-in-from-right-12 duration-700 flex flex-col items-center">
+                        <div className="mb-14 text-center">
+                            <h2 className="text-5xl font-black text-gray-900 tracking-tighter uppercase italic">Script Synthesis</h2>
+                            <p className="text-gray-400 mt-2 font-bold tracking-widest text-xs uppercase">Define the narrative for your digital twin</p>
                         </div>
-                        <div className="mb-12 relative">
+                        <div className="w-full relative max-w-2xl">
+                            <div className="absolute -inset-1 bg-gradient-to-br from-maroon-100 to-transparent rounded-[3rem] blur-2xl -z-10"></div>
                             <textarea 
                                 value={script}
                                 onChange={(e) => setScript(e.target.value)}
-                                className="w-full h-64 p-10 rounded-[2.5rem] border-2 border-gray-100 focus:border-maroon-900 outline-none transition-all resize-none text-xl leading-relaxed font-medium placeholder:text-gray-200 shadow-xl"
-                                placeholder="Enter script for master synthesis..."
+                                className="w-full h-72 p-12 rounded-[3rem] border-2 border-gray-100 focus:border-maroon-900 outline-none transition-all resize-none text-2xl leading-relaxed font-bold placeholder:text-gray-100 shadow-2xl shadow-black/5"
+                                placeholder="Paste or type your script here..."
                             />
                             <button 
                                 onClick={handleEnhanceScript}
                                 disabled={enhancing || !script}
-                                className="absolute bottom-8 right-8 flex items-center gap-4 bg-gray-900 text-white px-8 py-4 rounded-[1.5rem] text-[10px] font-black tracking-[0.3em] uppercase shadow-2xl hover:scale-105 transition-all disabled:opacity-50"
+                                className="absolute bottom-8 right-8 flex items-center gap-4 bg-gray-900 text-white px-8 py-5 rounded-[1.8rem] text-[10px] font-black tracking-[0.4em] uppercase shadow-2xl hover:bg-black hover:scale-105 transition-all disabled:opacity-50"
                             >
                                 {enhancing ? <Loader2 className="animate-spin" size={20} /> : <Wand2 size={20} />}
-                                Neural Polish
+                                AI Polish
                             </button>
+                        </div>
+                        <div className="mt-10 p-6 bg-maroon-50 rounded-2xl border border-maroon-100 flex items-center gap-4 max-w-lg">
+                            <Zap className="text-maroon-900 shrink-0" size={24} />
+                            <p className="text-xs font-bold text-maroon-900 leading-relaxed uppercase tracking-wider">
+                                Your twin will speak this exact text in the <span className="underline">{ENV_OPTIONS.find(e => e.id === selectedBgId)?.name}</span> environment.
+                            </p>
                         </div>
                     </div>
                 )}
 
-                <div className="mt-auto bg-gray-50/70 backdrop-blur-xl border-t border-gray-100 p-10 flex justify-between items-center px-12">
+                <div className="mt-auto bg-white border-t border-gray-100 p-10 flex justify-between items-center px-16 shadow-[0_-20px_50px_rgba(0,0,0,0.02)]">
                     <button 
                         onClick={() => setStep(s => Math.max(1, s - 1))}
                         disabled={step === 1 || processing}
-                        className="px-10 py-5 rounded-2xl font-black text-[10px] uppercase tracking-[0.3em] text-gray-400 hover:text-gray-900 hover:bg-white transition-all disabled:opacity-0 flex items-center gap-4"
+                        className="px-10 py-5 rounded-2xl font-black text-[10px] uppercase tracking-[0.4em] text-gray-400 hover:text-maroon-900 hover:bg-maroon-50 transition-all disabled:opacity-0 flex items-center gap-4"
                     >
-                        <ArrowLeft size={20} /> Previous
+                        <ArrowLeft size={20} /> Back
                     </button>
                     
                     {step === 2 && (
                         <button 
                             onClick={() => setStep(3)}
-                            disabled={!selectedBg}
-                            className="px-14 py-5 bg-gray-900 text-white rounded-2xl font-black text-[10px] uppercase tracking-[0.3em] hover:bg-black transition-all shadow-2xl flex items-center gap-4 disabled:opacity-50"
+                            disabled={!selectedBgId}
+                            className="group px-16 py-6 bg-maroon-900 text-white rounded-[2rem] font-black text-[10px] uppercase tracking-[0.4em] hover:bg-maroon-950 transition-all shadow-2xl flex items-center gap-5 disabled:opacity-50"
                         >
-                            Next Module <ArrowRight size={20} />
+                            Continue to Scripting 
+                            <ChevronRight size={20} className="group-hover:translate-x-1 transition-transform" />
                         </button>
                     )}
 
@@ -517,9 +574,10 @@ const CreateTwin: React.FC = () => {
                     <button
                       onClick={handleGenerateVideo}
                       disabled={!script || processing}
-                      className="px-14 py-5 bg-maroon-900 text-white rounded-2xl font-black text-[10px] uppercase tracking-[0.3em] hover:bg-maroon-950 transition-all shadow-2xl flex items-center gap-4 disabled:opacity-50"
+                      className="group px-16 py-6 bg-maroon-900 text-white rounded-[2rem] font-black text-[10px] uppercase tracking-[0.4em] hover:bg-maroon-950 transition-all shadow-2xl flex items-center gap-5 disabled:opacity-50"
                     >
-                      <Wand2 size={20} /> Finalize Production
+                      <Wand2 size={24} className="group-hover:rotate-12 transition-transform" /> 
+                      Start Final Production
                     </button>
                   )}
                 </div>
