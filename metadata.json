@@ -1,0 +1,8 @@
+{
+  "name": "AI Twin App",
+  "description": "A production-ready SaaS for generating AI Twin Reel Videos using generative AI.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
