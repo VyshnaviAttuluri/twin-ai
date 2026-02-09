@@ -1,14 +1,16 @@
+
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
 */
 
-import { GoogleGenAI, Modality } from "@google/genai";
+import { GoogleGenAI } from "@google/genai";
 import { GeneratedImage, ImageModel } from "../types";
 
 // The default template for generating a letter image.
 // Exported so it can be displayed and edited in the UI.
-export const DEFAULT_LETTER_PROMPT_TEMPLATE = `The letter'\${LETTER}' made out of \${STYLE_PROMPT}.`;
+// Fix: Ensured proper spacing in the template string.
+export const DEFAULT_LETTER_PROMPT_TEMPLATE = `The letter '\${LETTER}' made out of \${STYLE_PROMPT}.`;
 
 // Helper function to create the detailed prompt by replacing placeholders in a template.
 const createLetterPrompt = (
@@ -108,7 +110,7 @@ export const generateSingleLetterImage = async (
         model: imageModel,
         contents: { parts: [{ text: prompt }] },
         config: {
-          responseModalities: [Modality.IMAGE],
+          // Fix: removed responseModalities: [Modality.IMAGE] as it is not used for image generation via generateContent.
           imageConfig: {
               aspectRatio: "1:1",
               ...(imageModel === "gemini-3-pro-image-preview" ? { imageSize: "2K" } : {}),
@@ -202,7 +204,7 @@ export const generateLetterImages = async (
           model: imageModel,
           contents: { parts: [{ text: prompt }] },
           config: {
-            responseModalities: [Modality.IMAGE],
+            // Fix: removed responseModalities: [Modality.IMAGE] as it is not used for image generation via generateContent.
             imageConfig: {
                 aspectRatio: "1:1",
                 ...(imageModel === "gemini-3-pro-image-preview" ? { imageSize: "2K" } : {}),
